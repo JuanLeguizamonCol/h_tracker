@@ -22,6 +22,7 @@ const InvoiceNewPage = lazy(() => import("./pages/invoices/InvoiceNewPage"));
 const InvoiceManualPage = lazy(() => import("./pages/invoices/InvoiceManualPage"));
 const InvoiceDetailPage = lazy(() => import("./pages/invoices/InvoiceDetailPage"));
 const ProjectNewPage = lazy(() => import("./pages/projects/ProjectNewPage"));
+const MigrateHoursPage = lazy(() => import("./pages/projects/MigrateHoursPage"));
 const ClientFormPage = lazy(() => import("./pages/clients/ClientFormPage"));
 const EmployeeFormPage = lazy(() => import("./pages/employees/EmployeeFormPage"));
 const EmployeeProfilePage = lazy(() => import("./pages/employees/EmployeeProfilePage"));
@@ -62,6 +63,7 @@ const App = () => (
               <Route path="/history" element={<ProtectedRoute><MainLayout><SectionGuard section="history"><History /></SectionGuard></MainLayout></ProtectedRoute>} />
               <Route path="/projects" element={<ProtectedRoute><MainLayout><SectionGuard section="projects"><Projects /></SectionGuard></MainLayout></ProtectedRoute>} />
               <Route path="/projects/new" element={<ProtectedRoute><MainLayout><SectionGuard section="projects" level="edit"><ProjectNewPage /></SectionGuard></MainLayout></ProtectedRoute>} />
+              <Route path="/projects/migrate-hours" element={<ProtectedRoute><MainLayout><SectionGuard section="projects" level="edit"><MigrateHoursPage /></SectionGuard></MainLayout></ProtectedRoute>} />
               <Route path="/projects/:projectId/edit" element={<ProtectedRoute><MainLayout><AdminGuard><ProjectEditPage /></AdminGuard></MainLayout></ProtectedRoute>} />
               <Route path="/projects/:projectId" element={<ProtectedRoute><MainLayout><SectionGuard section="projects"><ProjectDetailPage /></SectionGuard></MainLayout></ProtectedRoute>} />
               <Route path="/clients" element={<ProtectedRoute><MainLayout><SectionGuard section="clients"><Clients /></SectionGuard></MainLayout></ProtectedRoute>} />

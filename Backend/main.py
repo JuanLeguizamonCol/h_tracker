@@ -37,6 +37,7 @@ from routers.pto_requests import pto_requests_router
 from routers.pto_request_attachments import pto_request_attachments_router
 from routers.section_access import section_access_router
 from routers.performance_reviews import performance_reviews_router
+from routers.project_hours_migration import project_hours_migration_router
 from routers.time_entry_lock_overrides import time_entry_lock_overrides_router, my_time_entry_lock_status_router
 from routers.time_entry_delegates import time_entry_delegates_router, my_time_entry_delegates_router
 
@@ -115,6 +116,7 @@ app.include_router(my_time_entry_lock_status_router, dependencies=auth_deps)
 app.include_router(time_entry_delegates_router, dependencies=auth_deps)
 app.include_router(my_time_entry_delegates_router, dependencies=auth_deps)
 app.include_router(performance_reviews_router, dependencies=[Depends(get_current_employee), Depends(require_section_view('reviews'))])
+app.include_router(project_hours_migration_router, dependencies=auth_deps)  # Admin-only, enforced per-route (require_admin)
 
 
 # ---------- Health check ----------

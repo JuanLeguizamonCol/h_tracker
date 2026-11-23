@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Plus, Briefcase, Search, Loader2, User, MoreHorizontal, Trash2 } from 'lucide-react';
+import { Plus, Briefcase, Search, Loader2, User, MoreHorizontal, Trash2, ArrowRightLeft } from 'lucide-react';
 import { useProjects, useDeleteProject } from '@/hooks/useProjects';
 import { useActiveClients } from '@/hooks/useClients';
 import { useAuth } from '@/contexts/AuthContext';
@@ -81,11 +81,18 @@ export default function Projects() {
           <h1 className="text-2xl font-bold text-foreground">Projects</h1>
           <p className="text-muted-foreground">Manage projects, roles & rates, and employee assignments</p>
         </div>
-        {canManage && (
-          <Button className="gap-2" onClick={() => navigate('/projects/new')}>
-            <Plus className="h-4 w-4" /> New Project
-          </Button>
-        )}
+        <div className="flex gap-2">
+          {isAdmin && (
+            <Button variant="outline" className="gap-2" onClick={() => navigate('/projects/migrate-hours')}>
+              <ArrowRightLeft className="h-4 w-4" /> Migrate Hours
+            </Button>
+          )}
+          {canManage && (
+            <Button className="gap-2" onClick={() => navigate('/projects/new')}>
+              <Plus className="h-4 w-4" /> New Project
+            </Button>
+          )}
+        </div>
       </div>
 
       {/* Search + Filter */}

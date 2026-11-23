@@ -900,6 +900,7 @@ export interface ReviewProject {
   name: string;
   project_code: string | null;
   client_name: string | null;
+  is_internal: boolean;
   manager_id: string | null;
   manager_name: string | null;
   is_active: boolean;
@@ -1020,4 +1021,35 @@ export interface EmployeePerformanceReport {
   months: PerformanceMonth[];
   employees: EmployeePerformanceRow[];
   projects: ProjectReviewScore[];
+}
+
+// ── Project hours migration (move a specific person's hours off a project
+// they were wrongly logging/staffed on, onto the correct one) ──────────────
+
+export interface ProjectRosterMember {
+  user_id: string;
+  name: string;
+  logged_hours: number;
+  is_assigned: boolean;
+}
+
+export interface MigratedEmployee {
+  user_id: string;
+  name: string;
+  entries_moved: number;
+  entries_discarded: number;
+  invoice_protected_duplicates: number;
+  assignment_copied: boolean;
+  assignment_skipped_reason: string | null;
+}
+
+export interface MigrationPlan {
+  source_project_id: string;
+  source_project_name: string;
+  target_project_id: string;
+  target_project_name: string;
+  roles_created: string[];
+  roles_reused: string[];
+  employees: MigratedEmployee[];
+  warnings: string[];
 }
