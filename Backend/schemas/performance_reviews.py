@@ -155,6 +155,7 @@ class ReviewProjectOut(BaseModel):
     name: str
     project_code: Optional[str] = None
     client_name: Optional[str] = None
+    is_internal: bool = False
     manager_id: Optional[str] = None
     manager_name: Optional[str] = None
     is_active: bool

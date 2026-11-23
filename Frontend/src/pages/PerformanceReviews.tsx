@@ -125,6 +125,7 @@ function ProjectsPanel() {
                         <div className="font-medium">{p.name}</div>
                         <div className="text-xs text-muted-foreground">
                           {[p.client_name, p.project_code].filter(Boolean).join(' · ')}
+                          {p.is_internal && <Badge variant="outline" className="ml-2 text-[10px] py-0">Internal</Badge>}
                           {!p.is_active && <Badge variant="outline" className="ml-2 text-[10px] py-0">Inactive</Badge>}
                         </div>
                       </TableCell>

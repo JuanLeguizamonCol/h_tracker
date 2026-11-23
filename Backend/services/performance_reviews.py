@@ -720,14 +720,15 @@ def analytics(db: Session, year: Optional[int] = None) -> dict:
 # ---------- Projects panel ----------
 
 def list_review_projects(db: Session, include_inactive: bool = False) -> List[dict]:
-    """Every client (non-internal) project with its review flag, team size and
-    review counts by status — the Reviews panel's main table."""
+    """Every project (client or internal) with its review flag, team size and
+    review counts by status — the Reviews panel's main table. Internal
+    projects have no client, so client_name is just None for them; the panel
+    marks them with an "Internal" badge instead."""
     from models.employee_projects import EmployeeProject
 
     q = (
         db.query(Project, Client.name)
         .outerjoin(Client, Client.id == Project.client_id)
-        .filter(Project.is_internal.is_(False))
     )
     if not include_inactive:
         # Projects already running reviews stay visible even once inactive.
@@ -762,6 +763,7 @@ def list_review_projects(db: Session, include_inactive: bool = False) -> List[di
             "name": p.name,
             "project_code": p.project_code,
             "client_name": client_name,
+            "is_internal": bool(p.is_internal),
             "manager_id": p.manager_id,
             "manager_name": name_by_id.get(p.manager_id) if p.manager_id else None,
             "is_active": bool(p.is_active),

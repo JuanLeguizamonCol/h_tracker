@@ -215,6 +215,21 @@ PATCH /projects/{id}              → ProjectOut
 DEL  /projects/{id}               → 204
 ```
 
+### Project Hours Migration (`routers/project_hours_migration.py` — Admin only)
+Corrige horas registradas/staffing contra el proyecto equivocado: mueve a uno o varios
+empleados específicos (no el proyecto completo) desde un proyecto origen a uno destino
+(existente o recién creado desde el mismo panel, `/projects/migrate-hours`). Reutiliza
+las mismas reglas que `jobs/consolidate_projects.py` (el script de consolidación de
+proyecto completo) — roles emparejados por nombre, staffing copiado solo si el empleado
+no está ya asignado en destino, duplicados (mismo día/billable) resueltos por mayor
+horas salvo que la entrada perdedora ya esté facturada (esa nunca se descarta). Nada se
+borra del proyecto origen salvo las entradas duplicadas descartadas.
+```
+GET  /project-hours-migration/roster   → List[ProjectRosterMemberOut] ?project_id (quién tiene horas y/o staffing ahí)
+POST /project-hours-migration/preview  → MigrationPlanOut body:{source_project_id, target_project_id, user_ids[]} (dry-run, no escribe)
+POST /project-hours-migration/apply    → MigrationPlanOut body:{source_project_id, target_project_id, user_ids[]}
+```
+
 ### Project Roles
 ```
 POST /project-roles/              → ProjectRoleOut
@@ -340,7 +355,8 @@ DEL  /pto-request-attachments/{id}      → 204
 ```
 
 ### Performance Reviews (evaluaciones de desempeño por proyecto)
-Panel principal (Admin/Manager): lista de proyectos cliente con un switch
+Panel principal (Admin/Manager): lista de **todos** los proyectos, cliente e internos
+(estos últimos con badge "Internal" — antes se excluían, ya no) con un switch
 `projects.performance_review_enabled` ("¿el proyecto tiene evaluación?"); al entrar a un
 proyecto se ve el equipo (asignados + quien registró horas) y se asignan
 autoevaluaciones a uno o varios empleados (`POST /bulk`; solo si el proyecto tiene
@@ -413,6 +429,7 @@ GET  /health                      → {status: "ok"}
 /history               Historial de entradas
 /projects              Lista de proyectos
 /projects/new          Nuevo proyecto
+/projects/migrate-hours Migrar horas de un empleado mal asignado a otro proyecto (Admin)
 /projects/:id          Detalle de proyecto
 /projects/:id/edit     Editar proyecto
 /clients               Lista de clientes

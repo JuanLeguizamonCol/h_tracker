@@ -218,7 +218,10 @@ export default function ProjectReviewsPage() {
           <Button variant="ghost" size="sm" className="gap-2 -ml-2 text-muted-foreground" onClick={() => navigate('/reviews')}>
             <ArrowLeft className="h-4 w-4" /> Performance Reviews
           </Button>
-          <h1 className="text-2xl font-bold text-foreground">{project.name}</h1>
+          <div className="flex items-center gap-2">
+            <h1 className="text-2xl font-bold text-foreground">{project.name}</h1>
+            {project.is_internal && <Badge variant="outline">Internal</Badge>}
+          </div>
           <p className="text-muted-foreground">
             {[project.client_name, project.project_code, project.manager_name && `Manager: ${project.manager_name}`].filter(Boolean).join(' · ')}
           </p>

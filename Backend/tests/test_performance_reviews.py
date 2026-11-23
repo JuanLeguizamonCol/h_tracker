@@ -434,14 +434,18 @@ def test_projects_panel_and_team(db):
     db.commit()
 
     panel = svc.list_review_projects(db)
-    assert [p["id"] for p in panel] == ["prj"]  # internal projects excluded
-    assert panel[0]["performance_review_enabled"] is False and panel[0]["team_size"] == 1
+    # Internal projects are included too (flagged, not filtered out) — a
+    # review can be assigned on one just like any client project.
+    assert {p["id"]: p["is_internal"] for p in panel} == {"prj": False, "int": True}
+    prj_panel = next(p for p in panel if p["id"] == "prj")
+    assert prj_panel["performance_review_enabled"] is False and prj_panel["team_size"] == 1
 
     svc.set_project_review_enabled(db, db.get(Project, "prj"), True)
     svc.create_review(db, PerformanceReviewCreate(project_id="prj", employee_id="emp", review_date=date(2025, 12, 15), reviewer_ids=["mgr"]), "mgr")
     panel = svc.list_review_projects(db)
-    assert panel[0]["performance_review_enabled"] is True
-    assert (panel[0]["reviews_total"], panel[0]["reviews_self_assessment"]) == (1, 1)
+    prj_panel = next(p for p in panel if p["id"] == "prj")
+    assert prj_panel["performance_review_enabled"] is True
+    assert (prj_panel["reviews_total"], prj_panel["reviews_self_assessment"]) == (1, 1)
 
     team = {m["employee_id"]: m for m in svc.project_team(db, "prj")}
     # Assigned employee + someone who only logged time — mgr is also the
@@ -453,6 +457,15 @@ def test_projects_panel_and_team(db):
     assert len(team["emp"]["reviews"]) == 1 and team["emp"]["reviews"][0]["reviewer_names"] == ["Brandon Beal"]
     assert team["mgr"]["reviews"] == []
     assert svc.has_open_review(db, "prj", "emp") and not svc.has_open_review(db, "prj", "mgr")
+
+
+def test_a_review_can_be_created_on_an_internal_project(db):
+    internal = Project(id="int2", client_id="cli", name="Internal Ops", is_internal=True, manager_id="mgr")
+    db.add(internal)
+    db.commit()
+    review = svc.create_review(db, PerformanceReviewCreate(project_id="int2", employee_id="emp", review_date=date(2025, 12, 15)), "mgr")
+    assert review.project_id == "int2"
+    assert _reviewer_ids(review) == ["mgr"]  # falls back to the project's manager, same as any project
 
 
 def test_manager_scores_patches_merge_item_by_item(db):
