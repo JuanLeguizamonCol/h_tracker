@@ -15,6 +15,7 @@ Sequence is cumulative per client — never resets, does not depend on year.
 Counter stored in client_invoice_sequences, one row per client.
 Counter is incremented ONLY on actual invoice creation, never on previews.
 """
+import re
 import uuid
 from sqlalchemy.orm import Session
 from sqlalchemy import text
@@ -61,3 +62,34 @@ def atomic_generate_number_for_client(
         {"id": str(uuid.uuid4()), "client_id": client_id},
     ).scalar()
     return f"{company_prefix(owner_company)}{client_number}-{int(result):03d}"
+
+
+def sync_sequence_from_manual_number(db: Session, client_id: str, client_number: str, manual_number: str) -> None:
+    """An Admin manually setting an invoice's number (routers/invoice.py —
+    a deliberate re-sequencing correction) bypasses atomic_generate_number_for_client
+    entirely, so the per-client counter never learns about it. If that number
+    already ends in a sequence higher than what's stored, this bumps the
+    counter to match — otherwise the NEXT auto-generated invoice for this
+    client collides with the manually-set one (UniqueViolation on
+    invoices.invoice_number) the moment its turn comes up.
+
+    Only "{client_number}-{seq}" / "P{client_number}-{seq}" is recognized
+    (the two real formats — see company_prefix); anything else is a fully
+    custom number with no sequence to learn from, so this is a no-op for it.
+    """
+    m = re.match(rf"^P?{re.escape(client_number)}-(\d+)$", manual_number)
+    if not m:
+        return
+    seq = int(m.group(1))
+    db.execute(
+        text("""
+            INSERT INTO client_invoice_sequences (id, client_id, last_sequence)
+            VALUES (:id, :client_id, :seq)
+            ON CONFLICT (client_id) DO UPDATE
+                SET last_sequence = CASE
+                    WHEN client_invoice_sequences.last_sequence > :seq THEN client_invoice_sequences.last_sequence
+                    ELSE :seq
+                END
+        """),
+        {"id": str(uuid.uuid4()), "client_id": client_id, "seq": seq},
+    )

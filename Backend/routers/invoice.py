@@ -11,6 +11,7 @@ from utils.auth_jwt import get_current_employee
 from utils.section_access import require_section_edit
 from utils.roles import get_role, is_super_admin
 from services.invoice import create_invoice, get_invoices, get_invoice, update_invoice, delete_invoice
+from services.invoice_number_service import sync_sequence_from_manual_number
 from services.invoice_expenses import create_expense, get_expenses, get_expense, update_expense, delete_expense
 from services.export_pdf import generate_invoice_pdf
 from services.export_excel import generate_invoice_xlsx, generate_invoices_report_xlsx
@@ -24,6 +25,7 @@ from schemas.projects import FixedFeePeriod
 from services.fixed_fee_calc import compute_fixed_fee
 from schemas.invoice_expenses import InvoiceExpenseCreate
 from schemas.invoice_lines import InvoiceLineUpdate
+from models.invoice import Invoice
 from models.invoice_lines import InvoiceLine
 from models.invoice_expenses import InvoiceExpense
 from models.time_entries import TimeEntry
@@ -802,7 +804,16 @@ def patch_invoice(
         new_number = patch_in.invoice_number.strip()
         if not new_number:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invoice number cannot be empty.")
+        if db.query(Invoice.id).filter(Invoice.invoice_number == new_number, Invoice.id != invoice.id).first():
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=f'"{new_number}" is already in use by another invoice.')
         invoice.invoice_number = new_number
+        # Keeps the client's auto-numbering counter in sync with this manual
+        # override, so the NEXT auto-generated invoice for this client doesn't
+        # collide with it later — see invoice_number_service.py.
+        project = db.query(Project).filter(Project.id == invoice.project_id).first()
+        client = db.query(Client).filter(Client.id == project.client_id).first() if project else None
+        if client and client.client_number:
+            sync_sequence_from_manual_number(db, client.id, client.client_number, new_number)
 
     # Update simple invoice fields
     # Note: owner_company no longer drives invoice numbering — the number is
